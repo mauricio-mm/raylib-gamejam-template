@@ -11,6 +11,9 @@
 
 #include "raylib.h"
 
+#include "camera_controller.h"
+#include "environment.h"
+
 #if defined(PLATFORM_WEB)
     #include <emscripten/emscripten.h>      // Emscripten library
 #endif
@@ -48,9 +51,15 @@ typedef enum {
 //----------------------------------------------------------------------------------
 static const int screenWidth = 720;
 static const int screenHeight = 720;
+static const int gridColumns = 17;
+static const int gridRows = 11;
+static const float hexRadius = 0.58f;
 
 static RenderTexture2D target = { 0 };  // Render texture to render our game
 static int frameCounter = 0;
+static HexGrid grid = { 0 };
+static Camera3D camera = { 0 };
+static CameraController cameraController = { 0 };
 
 // TODO: Define global variables here, recommended to make them static
 
@@ -70,9 +79,17 @@ int main(void)
 
     // Initialization
     //--------------------------------------------------------------------------------------
-    InitWindow(screenWidth, screenHeight, "raylib gamejam template");
+    InitWindow(screenWidth, screenHeight, "Hexlement honey plateau");
     
-    // TODO: Load resources / Initialize variables at this point
+    grid = CreateHexGrid(gridColumns, gridRows, hexRadius);
+    camera = {
+        { 0.0f, 8.8f, 9.6f },
+        { 0.0f, -0.25f, 0.0f },
+        { 0.0f, 1.0f, 0.0f },
+        38.0f,
+        CAMERA_PERSPECTIVE
+    };
+    cameraController = CreateCameraController(camera);
     
     // Render texture to draw, enables screen scaling
     // NOTE: If screen is scaled, mouse input should be scaled proportionally
@@ -112,42 +129,18 @@ void UpdateDrawFrame(void)
 {
     // Update
     //----------------------------------------------------------------------------------
-    // TODO: Update variables / Implement example logic at this point
-   
+    UpdateCameraController(&cameraController, &camera);
     frameCounter++;
-    //----------------------------------------------------------------------------------
-
-    // Draw
-    //----------------------------------------------------------------------------------
-    // Render game screen to a texture, 
-    // it could be useful for scaling or further shader postprocessing
-    BeginTextureMode(target);
-        ClearBackground(RAYWHITE);
-        
-        // TODO: Draw your game screen here
-
-        DrawRectangle(70, 90, 200, 200, BLACK);
-        DrawRectangle(70 + 16, 90 + 16, 200 - 32, 200 - 32, RAYWHITE);
-        DrawText("raylib", 70 + 200 - MeasureText("raylib", 40) - 32, 90 + 200 - 40 - 24, 40, BLACK);
-
-        DrawText("6.x", 290, 90 - 26, 280, BLACK);
-        DrawText("GAMEJAM", 70, 90 + 210, 120, MAROON);
-
-        if ((frameCounter/20)%2) DrawText("are you ready?", 160, 500, 50, BLACK);
-        
-        DrawRectangleLinesEx((Rectangle){ 0, 0, screenWidth, screenHeight }, 16, BLACK);
-        
-    EndTextureMode();
-    
+    //----------------------------------------------------------------------------------  
     // Render to screen (main framebuffer)
     BeginDrawing();
-        ClearBackground(RAYWHITE);
+        ClearBackground({ 39, 25, 9, 255 });
         
-        // Draw render texture to screen, scaled if required
-        DrawTexturePro(target.texture, (Rectangle){ 0, 0, (float)target.texture.width, -(float)target.texture.height }, 
-            (Rectangle){ 0, 0, (float)target.texture.width, (float)target.texture.height }, (Vector2){ 0, 0 }, 0.0f, WHITE);
+        BeginMode3D(camera);
+            DrawHexGrid(grid, { 255, 205, 68, 255 }, { false, -1, -1 });
+        EndMode3D();
 
-        // TODO: Draw everything that requires to be drawn at this point, maybe UI?
+        DrawRectangleGradientV(0, 0, screenWidth, screenHeight, { 255, 174, 32, 22 }, { 14, 10, 7, 110 });
 
     EndDrawing();
     //----------------------------------------------------------------------------------  
